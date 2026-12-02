@@ -15,6 +15,12 @@ with lib;
       description = "The RKE2 node role";
     };
 
+    auditPolicy = mkOption {
+      type = types.nullOr (types.attrsOf types.raw);
+      default = null;
+      description = "The kube-apiserver audit policy passed to RKE2";
+    };
+
     clusterCidr = mkOption {
       type = types.str;
       default = "10.244.0.0/16";

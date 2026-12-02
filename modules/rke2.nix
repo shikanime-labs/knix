@@ -1,4 +1,9 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 with lib;
 
@@ -40,6 +45,10 @@ let
     );
 
   mkManifests = manifests: optionalAttrs (cfg.role == "server") manifests;
+
+  auditPolicyFormat = pkgs.formats.json { };
+
+  auditPolicyFile = auditPolicyFormat.generate "audit-policy" cfg.auditPolicy;
 in
 {
   config = mkIf cfg.enable {
@@ -203,5 +212,13 @@ in
         manifests = mkManifests cfg.manifests;
       };
     };
+
+    environment.etc."rancher/rke2/audit-policy.yaml" = mkIf (
+      cfg.role == "server" && cfg.auditPolicy != null
+    ) { source = auditPolicyFile; };
+
+    systemd.services.rke2-server.restartTriggers = optionals (
+      cfg.role == "server" && cfg.auditPolicy != null
+    ) [ auditPolicyFile ];
   };
 }
