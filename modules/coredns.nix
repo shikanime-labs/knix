@@ -15,8 +15,8 @@ in
 
         scrapeAddress = mkOption {
           type = types.str;
-          default = "rke2-coredns-rke2-coredns-metrics.kube-system.svc.cluster.local:9153";
-          description = "Target the prometheus scrape config hits for coredns metrics";
+          default = "127.0.0.1:9253";
+          description = "Target the prometheus scrape config hits for node-local DNS metrics";
         };
 
         extraConfig = mkOption {
@@ -51,10 +51,16 @@ in
 
       prometheus.extraScrapeConfigs = [
         {
-          job_name = "core-dns";
+          job_name = "node-local-dns";
           scheme = "http";
           metrics_path = "/metrics";
           static_configs = [ { targets = [ cfg.coredns.scrapeAddress ]; } ];
+          relabel_configs = [
+            {
+              target_label = "instance";
+              replacement = config.networking.hostName;
+            }
+          ];
         }
       ];
     };
