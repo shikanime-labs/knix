@@ -15,7 +15,7 @@ in
 
         scrapeAddress = mkOption {
           type = types.str;
-          default = "rke2-coredns-metrics.kube-system.svc:9153";
+          default = "rke2-coredns-rke2-coredns-metrics.kube-system.svc.cluster.local:9153";
           description = "Target the prometheus scrape config hits for coredns metrics";
         };
 
