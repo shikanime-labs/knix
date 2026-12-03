@@ -13,12 +13,6 @@ in
           default = true;
         };
 
-        scrapeAddress = mkOption {
-          type = types.str;
-          default = "127.0.0.1:9253";
-          description = "Target the prometheus scrape config hits for node-local DNS metrics";
-        };
-
         extraConfig = mkOption {
           type = types.attrsOf types.raw;
           default = { };
@@ -48,21 +42,6 @@ in
           } cfg.coredns.extraConfig
         );
       };
-
-      prometheus.extraScrapeConfigs = [
-        {
-          job_name = "node-local-dns";
-          scheme = "http";
-          metrics_path = "/metrics";
-          static_configs = [ { targets = [ cfg.coredns.scrapeAddress ]; } ];
-          relabel_configs = [
-            {
-              target_label = "instance";
-              replacement = config.networking.hostName;
-            }
-          ];
-        }
-      ];
     };
   };
 }
