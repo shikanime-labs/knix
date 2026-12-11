@@ -18,7 +18,7 @@ Add Knix as a flake input:
 
 ```nix
 {
-  inputs.knix.url = "github:shikanime-studio/knix";
+  inputs.knix.url = "github:shikanime-labs/knix";
 
   outputs = { self, nixpkgs, knix, ... }:
     {
@@ -47,7 +47,7 @@ homelabs, CI runners, or small production workloads that do not need HA.
 
 ```nix
 {
-  inputs.knix.url = "github:shikanime-studio/knix";
+  inputs.knix.url = "github:shikanime-labs/knix";
 
   outputs = { self, nixpkgs, knix, ... }:
     {
