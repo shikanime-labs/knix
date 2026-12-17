@@ -41,16 +41,12 @@ jobs:
         with:
           cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
           cachix-name: ${{ inputs['cachix-name'] }}
-          extra-config: |
-            extra-substituters = https://shikanime-studio.cachix.org
-            extra-trusted-public-keys = shikanime-studio.cachix.org-1:KxV6aDFU81wzoR9u6pF1uq0dQbUuKbodOSP8/EJHXO0=
+          extra-config: "extra-substituters = https://shikanime-studio.cachix.org\nextra-trusted-public-keys = shikanime-studio.cachix.org-1:KxV6aDFU81wzoR9u6pF1uq0dQbUuKbodOSP8/EJHXO0=\n"
           extra-platforms: ${{ matrix.system == 'x86_64-linux' && 'arm64' || matrix.system == 'aarch64-linux' && 'amd64' || '' }}
           github-token: ${{ steps.createGithubAppToken.outputs.token || secrets.GITHUB_TOKEN }}
       - uses: shikanime-labs/actions/checkout@8144b45cf1aed7ee09337cbca6b7d94b4693ef5e # v9
         with:
           github-token: ${{ steps.createGithubAppToken.outputs.token || secrets.GITHUB_TOKEN }}
-      - id: direnv
-        uses: shikanime-labs/actions/direnv@8144b45cf1aed7ee09337cbca6b7d94b4693ef5e # v9
       - name: Run flake check
         run: nix flake check --accept-flake-config --no-pure-eval --system "${{ matrix.system }}"
         shell: bash
@@ -79,9 +75,7 @@ jobs:
         with:
           cachix-auth-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
           cachix-name: ${{ inputs['cachix-name'] }}
-          extra-config: |
-            extra-substituters = https://shikanime-studio.cachix.org
-            extra-trusted-public-keys = shikanime-studio.cachix.org-1:KxV6aDFU81wzoR9u6pF1uq0dQbUuKbodOSP8/EJHXO0=
+          extra-config: "extra-substituters = https://shikanime-studio.cachix.org\nextra-trusted-public-keys = shikanime-studio.cachix.org-1:KxV6aDFU81wzoR9u6pF1uq0dQbUuKbodOSP8/EJHXO0=\n"
           extra-platforms: ${{ matrix.system == 'x86_64-linux' && 'arm64' || matrix.system == 'aarch64-linux' && 'amd64' || '' }}
           github-token: ${{ steps.createGithubAppToken.outputs.token || secrets.GITHUB_TOKEN }}
       - uses: shikanime-labs/actions/checkout@8144b45cf1aed7ee09337cbca6b7d94b4693ef5e # v9
