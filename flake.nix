@@ -75,7 +75,6 @@
             devlib.devenvModules.nix
             devlib.devenvModules.opentofu
             devlib.devenvModules.shell
-            devlib.devenvModules.shikanime-studio
           ];
 
           packages = lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.nixos-facter;
