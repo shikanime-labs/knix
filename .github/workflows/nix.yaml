@@ -89,7 +89,7 @@ jobs:
           system: ${{ matrix.system }}
   setup-checks-jobs:
     name: Setup Checks Jobs
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     outputs:
       continue: ${{ steps.setup-checks-jobs.outputs.continue }}
       matrix: ${{ steps.setup-checks-jobs.outputs.matrix }}
@@ -111,7 +111,7 @@ jobs:
         uses: shikanime-labs/actions/nix/setup-checks-jobs@828331746add6a711dcf500185900c0b5547f273 # v10.0.0
   setup-packages-jobs:
     name: Setup Packages Jobs
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     needs:
       - checks
     outputs:
