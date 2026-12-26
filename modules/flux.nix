@@ -51,20 +51,6 @@ in
             description = "Additional Flux operator chart values";
           };
         };
-
-        tofu = {
-          version = mkOption {
-            type = types.str;
-            default = "0.16.2";
-            description = "tofu-controller chart version";
-          };
-
-          extraConfig = mkOption {
-            type = types.attrsOf types.raw;
-            default = { };
-            description = "Additional tofu-controller chart values";
-          };
-        };
       };
     };
     default = { };
@@ -118,17 +104,6 @@ in
         repo = "oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator";
         targetNamespace = "flux-system";
         values = cfg.addons.flux.operator.extraConfig;
-      };
-
-      "tofu-controller" = {
-        inherit (cfg.addons.flux.tofu) version;
-        createNamespace = true;
-        failurePolicy = "abort";
-        hash = "sha256-YQRWHQwNn+Du9LNcveCBzTnacRDtWNJHwvXxeIxtKcc=";
-        name = "tofu-controller";
-        repo = "https://flux-iac.github.io/tofu-controller";
-        targetNamespace = "flux-system";
-        values = recursiveUpdate { awsPackage.install = false; } cfg.addons.flux.tofu.extraConfig;
       };
     };
 
