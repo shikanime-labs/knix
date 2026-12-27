@@ -135,6 +135,8 @@ in
       # resolver, and hostNetwork pods (node-local-dns) inherit it verbatim —
       # if that resolver is unreachable under the blanket reject, external
       # name resolution dies on the node and takes cluster DNS with it.
+      # Neighbour discovery must pass too: the router asks for the node's address
+      # from its own global one, and drops the DNS answer if the reply is rejected.
       extraCommands = ''
         ip6tables -A OUTPUT -o ${cfg.interface} -d ::1/128 -j ACCEPT
         ip6tables -A OUTPUT -o ${cfg.interface} -d fe80::/10 -j ACCEPT
@@ -142,6 +144,8 @@ in
         ip6tables -A OUTPUT -o ${cfg.interface} -d fd00::/108 -j ACCEPT
         ip6tables -A OUTPUT -o ${cfg.interface} -d fd01::/108 -j ACCEPT
         ip6tables -A OUTPUT -o ${cfg.interface} -d 2000::/3 -p udp --dport 53 -j ACCEPT
+        ip6tables -A OUTPUT -o ${cfg.interface} -p icmpv6 --icmpv6-type neighbour-solicitation -j ACCEPT
+        ip6tables -A OUTPUT -o ${cfg.interface} -p icmpv6 --icmpv6-type neighbour-advertisement -j ACCEPT
         ip6tables -A OUTPUT -o ${cfg.interface} -d 2000::/3 -j REJECT --reject-with icmp6-addr-unreachable
       '';
       extraStopCommands = ''
@@ -151,6 +155,8 @@ in
         ip6tables -D OUTPUT -o ${cfg.interface} -d fc00::/7 -j ACCEPT 2>/dev/null || true
         ip6tables -D OUTPUT -o ${cfg.interface} -d fd00::/108 -j ACCEPT 2>/dev/null || true
         ip6tables -D OUTPUT -o ${cfg.interface} -d fd01::/108 -j ACCEPT 2>/dev/null || true
+        ip6tables -D OUTPUT -o ${cfg.interface} -p icmpv6 --icmpv6-type neighbour-solicitation -j ACCEPT 2>/dev/null || true
+        ip6tables -D OUTPUT -o ${cfg.interface} -p icmpv6 --icmpv6-type neighbour-advertisement -j ACCEPT 2>/dev/null || true
         ip6tables -D OUTPUT -o ${cfg.interface} -d 2000::/3 -j REJECT --reject-with icmp6-addr-unreachable 2>/dev/null || true
       '';
       interfaces.${cfg.interface} =
