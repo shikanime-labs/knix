@@ -119,11 +119,9 @@ in
         "net.ipv6.conf.all.forwarding" = 1;
         "net.ipv6.conf.default.forwarding" = 1;
 
-        # Conntrack and mmap ceilings for the number of pods, volumes, and
-        # long-running components this cluster layout expects.
+        # Conntrack ceilings for the number of pods this cluster layout expects.
         "net.netfilter.nf_conntrack_max" = 262144;
         "net.netfilter.nf_conntrack_buckets" = 65536;
-        "vm.max_map_count" = 262144;
       };
     };
 
