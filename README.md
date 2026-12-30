@@ -218,6 +218,10 @@ Enable Longhorn when you want persistent storage managed by the cluster:
 Longhorn enables the `node.longhorn.io/create-default-disk=config` label for
 `services.knix.labels` automatically.
 
+Longhorn runs a few programs on the host, looked up in `/usr/local/bin`. Knix
+links that folder to a set holding only `cryptsetup`, `dmsetup`, `fstrim`,
+`iscsiadm`, `mount` and `umount`, so programs you put there yourself are lost.
+
 ## Options
 
 All options live under `services.knix.*`.
