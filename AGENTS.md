@@ -1,5 +1,15 @@
 # AGENTS.md
 
+## Skills
+
+How to do the work in this repository is in `.agents/skills/`. Claude Code finds
+the same files through the `.claude/skills` link. Load `knix-change` first.
+
+Workflows that are the same in every repository, such as commits, pull requests
+and reviews, are in `shikanime-labs/skills`. When you learn something that the
+next person or agent needs here, add it to the matching skill in the same pull
+request.
+
 ## Commit conventions
 
 - Plain English, capitalized titles
