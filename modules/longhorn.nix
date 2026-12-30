@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  utils,
   ...
 }:
 
@@ -9,6 +10,93 @@ with lib;
 
 let
   cfg = config.services.knix;
+
+  longhorn-default-disks = pkgs.writers.writeRustBin "longhorn-default-disks" { } ''
+    use std::{
+        env,
+        error::Error,
+        fs,
+        process::{Command, Stdio},
+    };
+
+    fn last_line(program: &str, args: &[&str]) -> Result<Option<String>, Box<dyn Error>> {
+        let output = Command::new(program)
+            .args(args)
+            .stderr(Stdio::null())
+            .output()
+            .map_err(|error| format!("{program}: {error}"))?;
+        let stdout = String::from_utf8(output.stdout)?;
+        Ok(stdout.lines().last().map(|line| line.trim().to_owned()))
+    }
+
+    fn mount_field(mount: &str, field: &str) -> Result<Option<String>, Box<dyn Error>> {
+        last_line("findmnt", &["-nbo", field, "--mountpoint", mount])
+    }
+
+    fn disk(mount: &str, setting: String) -> Result<String, Box<dyn Error>> {
+        let path = format!("{mount}/longhorn/");
+        fs::create_dir_all(&path)?;
+        Ok(format!(
+            r#"{{"path":{path:?},"allowScheduling":true,{setting}}}"#
+        ))
+    }
+
+    fn main() -> Result<(), Box<dyn Error>> {
+        let args: Vec<String> = env::args().skip(1).collect();
+        let [node, mount_root, reserved_percent] = args.as_slice() else {
+            return Err("usage: longhorn-default-disks NODE MOUNT_ROOT RESERVED_PERCENT".into());
+        };
+        let reserved_percent: u64 = reserved_percent.parse()?;
+        let mut disks = Vec::new();
+
+        let default_mount = "/var/lib/longhorn/";
+        if let Some(size) = mount_field(default_mount, "SIZE")? {
+            let reserved = size.parse::<u64>()? * reserved_percent / 100;
+            disks.push(disk(
+                default_mount,
+                format!(r#""storageReserved":{reserved}"#),
+            )?);
+        }
+
+        let mut mounts = Vec::new();
+        if let Ok(entries) = fs::read_dir(mount_root) {
+            for entry in entries {
+                let name = entry?.file_name().into_string().map_err(|name| {
+                    format!("mount point is not valid UTF-8: {}", name.to_string_lossy())
+                })?;
+                if !name.starts_with('.') {
+                    mounts.push(format!("{mount_root}/{name}"));
+                }
+            }
+        }
+        mounts.sort();
+
+        for mount in &mounts {
+            let Some(source) = mount_field(mount, "SOURCE")? else {
+                continue;
+            };
+            let tag = match last_line("lsblk", &["-ndo", "ROTA", &source])?.as_deref() {
+                None | Some("") => continue,
+                Some("1") => "nearline",
+                Some(_) => "standard",
+            };
+            disks.push(disk(mount, format!(r#""tags":["{tag}"]"#))?);
+        }
+
+        let annotation = format!(
+            "node.longhorn.io/default-disks-config=[{}]",
+            disks.join(",")
+        );
+        let status = Command::new("kubectl")
+            .args(["annotate", "node", node, &annotation, "--overwrite"])
+            .status()
+            .map_err(|error| format!("kubectl: {error}"))?;
+        if !status.success() {
+            return Err(format!("kubectl annotate failed: {status}").into());
+        }
+        Ok(())
+    }
+  '';
 in
 {
   config = mkIf cfg.addons.longhorn.enable {
@@ -41,113 +129,25 @@ in
       services.rke2-longhorn-default-disks-config = mkIf (cfg.role == "server") {
         after = [ "rke2-server.service" ];
         description = "Apply Longhorn default-disks-config annotation";
-        environment = {
-          KUBECONFIG = "/etc/rancher/rke2/rke2.yaml";
-          MOUNT_ROOT = cfg.addons.longhorn.mountRoot;
-          STORAGE_RESERVED_PERCENTAGE_FOR_DEFAULT_DISK = toString cfg.addons.longhorn.storageReservedPercentageForDefaultDisk;
-        };
+        environment.KUBECONFIG = "/etc/rancher/rke2/rke2.yaml";
+        path = with pkgs; [
+          kubectl
+          util-linux
+        ];
         preStart = ''
           until ${pkgs.kubectl}/bin/kubectl get node ${config.networking.hostName} >/dev/null 2>&1; do
             sleep 1
           done
         '';
-        script = ''
-          disk_source() {
-            mount_path="$1"
-
-              ${pkgs.util-linux}/bin/findmnt -n -o SOURCE --target "$mount_path" 2>/dev/null \
-                | ${pkgs.coreutils}/bin/tail -n 1 || true
-            }
-
-            disk_tags() {
-              mount_path="$1"
-              source="$(disk_source "$mount_path")"
-
-              rotational="$(${pkgs.util-linux}/bin/lsblk -ndo ROTA "$source" 2>/dev/null \
-                | ${pkgs.coreutils}/bin/head -n 1 \
-                | ${pkgs.gnused}/bin/sed 's/[[:space:]]//g')"
-
-              if [ -z "$rotational" ]; then
-                return 1
-              elif [ "$rotational" = "1" ]; then
-                printf '%s\n' '["nearline"]'
-              else
-                printf '%s\n' '["standard"]'
-              fi
-            }
-
-            storage_reserved() {
-              mount_path="$1"
-              storage_reserved_percent="$2"
-
-              size="$(${pkgs.coreutils}/bin/df -B1 --output=size "$mount_path" \
-                | ${pkgs.coreutils}/bin/tail -n 1 \
-                | ${pkgs.gnused}/bin/sed 's/[[:space:]]//g')"
-              printf '%s\n' "$((size * storage_reserved_percent / 100))"
-            }
-
-            default_disk_config_entry() {
-              mount_path="$1"
-              storage_reserved_percent="$2"
-
-              if ! ${pkgs.util-linux}/bin/mountpoint -q "$mount_path"; then
-                return
-              fi
-
-              longhorn_path="$mount_path/longhorn"
-              mkdir -p "$longhorn_path"
-
-              ${pkgs.jq}/bin/jq -nc \
-                --arg path "$longhorn_path/" \
-                --argjson storageReserved "$(storage_reserved "$mount_path" "$storage_reserved_percent")" \
-                '{
-                  path: $path,
-                  allowScheduling: true,
-                  storageReserved: $storageReserved
-                }'
-            }
-
-            disk_config_entry() {
-              mount_path="$1"
-
-              if ! ${pkgs.util-linux}/bin/mountpoint -q "$mount_path"; then
-                return
-              fi
-
-              tags="$(disk_tags "$mount_path")"
-              if [ -z "$tags" ]; then
-                return
-              fi
-
-              longhorn_path="$mount_path/longhorn"
-              mkdir -p "$longhorn_path"
-
-              ${pkgs.jq}/bin/jq -nc \
-                --arg path "$longhorn_path/" \
-                --argjson tags "$tags" \
-                '{
-                  path: $path,
-                  allowScheduling: true,
-                  tags: $tags
-                }'
-            }
-
-            longhornDefaultDisksConfig="$(
-              {
-                default_disk_config_entry "/var/lib/longhorn/" "$STORAGE_RESERVED_PERCENTAGE_FOR_DEFAULT_DISK"
-                for mount_path in "''${MOUNT_ROOT}"/*; do
-                  if [ -d "$mount_path" ]; then
-                    disk_config_entry "$mount_path"
-                  fi
-                done
-              } | ${pkgs.jq}/bin/jq -sc '.'
-            )"
-
-          ${pkgs.kubectl}/bin/kubectl annotate node ${config.networking.hostName} \
-            node.longhorn.io/default-disks-config="$longhornDefaultDisksConfig" \
-            --overwrite
-        '';
-        serviceConfig.Type = "oneshot";
+        serviceConfig = {
+          ExecStart = utils.escapeSystemdExecArgs [
+            (getExe longhorn-default-disks)
+            config.networking.hostName
+            cfg.addons.longhorn.mountRoot
+            cfg.addons.longhorn.storageReservedPercentageForDefaultDisk
+          ];
+          Type = "oneshot";
+        };
         wantedBy = [ "multi-user.target" ];
         wants = [ "rke2-server.service" ];
       };
