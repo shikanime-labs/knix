@@ -1,6 +1,5 @@
 {
   description = "Knix — Opinionated, hardened, secure-by-default RKE2 deployment module";
-
   inputs = {
     devenv = {
       inputs = {
@@ -10,7 +9,6 @@
       };
       url = "github:cachix/devenv";
     };
-
     devlib = {
       inputs = {
         devenv.follows = "devenv";
@@ -21,25 +19,20 @@
       };
       url = "github:shikanime-labs/devlib";
     };
-
     flake-parts = {
       inputs.nixpkgs-lib.follows = "nixpkgs";
       url = "github:hercules-ci/flake-parts";
     };
-
     git-hooks = {
       inputs.nixpkgs.follows = "nixpkgs";
       url = "github:cachix/git-hooks.nix";
     };
-
     nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
-
     treefmt-nix = {
       inputs.nixpkgs.follows = "nixpkgs";
       url = "github:numtide/treefmt-nix";
     };
   };
-
   nixConfig = {
     extra-substituters = [
       "https://cachix.cachix.org"
@@ -54,7 +47,6 @@
       "shikanime-studio.cachix.org-1:KxV6aDFU81wzoR9u6pF1uq0dQbUuKbodOSP8/EJHXO0="
     ];
   };
-
   outputs =
     inputs@{
       devenv,
@@ -71,7 +63,6 @@
         git-hooks.flakeModule
         treefmt-nix.flakeModule
       ];
-
       flake = {
         nixosModule = import ./modules;
         nixosModules = {
@@ -79,19 +70,16 @@
           knix = import ./modules;
         };
       };
-
-      perSystem = { pkgs, lib, ... }: {
+      perSystem = { lib, pkgs, ... }: {
         devenv.shells.default = {
           imports = [
             devlib.devenvModules.git
             devlib.devenvModules.nix
             devlib.devenvModules.shell
           ];
-
           packages = lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.nixos-facter;
         };
       };
-
       systems = [
         "x86_64-linux"
         "aarch64-linux"
