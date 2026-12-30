@@ -1,9 +1,4 @@
-{
-  config,
-  lib,
-  pkgs,
-  ...
-}:
+{ config, lib, ... }:
 
 with lib;
 
@@ -105,27 +100,6 @@ in
         targetNamespace = "flux-system";
         values = cfg.addons.flux.operator.extraConfig;
       };
-    };
-
-    systemd.services.rke2-flux-sops-age = {
-      after = [ "rke2-server.service" ];
-      description = "Create sops-age secret for flux-system";
-      environment.KUBECONFIG = "/etc/rancher/rke2/rke2.yaml";
-      preStart = ''
-        until ${pkgs.kubectl}/bin/kubectl get namespace flux-system >/dev/null 2>&1; do
-          sleep 1
-        done
-      '';
-      script = ''
-        if ! ${pkgs.kubectl}/bin/kubectl -n flux-system get secret sops-age >/dev/null 2>&1; then
-          ${pkgs.ssh-to-age}/bin/ssh-to-age -private-key -i /etc/ssh/ssh_host_ed25519_key | \
-            ${pkgs.kubectl}/bin/kubectl -n flux-system create secret generic sops-age \
-              --from-file=age.agekey=/dev/stdin \
-              --dry-run=client -o yaml | ${pkgs.kubectl}/bin/kubectl apply -f -
-        fi
-      '';
-      serviceConfig.Type = "oneshot";
-      wants = [ "rke2-server.service" ];
     };
   };
 }
