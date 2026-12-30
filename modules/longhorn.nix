@@ -9,6 +9,14 @@ with lib;
 
 let
   cfg = config.services.knix;
+  hostPrograms = pkgs.linkFarm "longhorn-host-programs" {
+    cryptsetup = getExe pkgs.cryptsetup;
+    dmsetup = getExe' pkgs.lvm2 "dmsetup";
+    fstrim = getExe' pkgs.util-linux "fstrim";
+    iscsiadm = getExe' config.services.openiscsi.package "iscsiadm";
+    mount = "${config.security.wrapperDir}/mount";
+    umount = "${config.security.wrapperDir}/umount";
+  };
 in
 {
   config = mkIf cfg.addons.longhorn.enable {
@@ -151,7 +159,7 @@ in
         wantedBy = [ "multi-user.target" ];
         wants = [ "rke2-server.service" ];
       };
-      tmpfiles.rules = [ "L+ /usr/local/bin - - - - /run/current-system/sw/bin/" ];
+      tmpfiles.rules = [ "L+ /usr/local/bin - - - - ${hostPrograms}" ];
     };
   };
   options.services.knix.addons.longhorn = mkOption {

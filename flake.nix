@@ -71,6 +71,9 @@
         };
       };
       perSystem = { lib, pkgs, ... }: {
+        checks = lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "x86_64-linux") {
+          longhorn = pkgs.testers.runNixOSTest ./tests/longhorn.nix;
+        };
         devenv.shells.default = {
           imports = [
             devlib.devenvModules.git
