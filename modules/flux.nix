@@ -6,52 +6,6 @@ let
   cfg = config.services.knix;
 in
 {
-  options.services.knix.addons.flux = mkOption {
-    type = types.submodule {
-      options = {
-        enable = mkEnableOption "Flux addon" // {
-          default = true;
-        };
-
-        version = mkOption {
-          type = types.str;
-          default = "2.8.8";
-          description = "Flux chart version";
-        };
-
-        instance = {
-          version = mkOption {
-            type = types.str;
-            default = "0.46.0";
-            description = "Flux instance chart version";
-          };
-
-          extraConfig = mkOption {
-            type = types.attrsOf types.raw;
-            default = { };
-            description = "Additional Flux instance chart values";
-          };
-        };
-
-        operator = {
-          version = mkOption {
-            type = types.str;
-            default = "0.46.0";
-            description = "Flux operator chart version";
-          };
-
-          extraConfig = mkOption {
-            type = types.attrsOf types.raw;
-            default = { };
-            description = "Additional Flux operator chart values";
-          };
-        };
-      };
-    };
-    default = { };
-    description = "Flux addon settings";
-  };
-
   config = mkIf cfg.addons.flux.enable {
     services.knix.charts = {
       flux = {
@@ -77,9 +31,7 @@ in
                     path = "/spec/decryption";
                     value = {
                       provider = "sops";
-                      secretRef = {
-                        name = "sops-age";
-                      };
+                      secretRef.name = "sops-age";
                     };
                   }
                 ];
@@ -89,7 +41,6 @@ in
           };
         } cfg.addons.flux.instance.extraConfig;
       };
-
       "flux-operator" = {
         inherit (cfg.addons.flux.operator) version;
         createNamespace = true;
@@ -99,6 +50,46 @@ in
         repo = "oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator";
         targetNamespace = "flux-system";
         values = cfg.addons.flux.operator.extraConfig;
+      };
+    };
+  };
+  options.services.knix.addons.flux = mkOption {
+    default = { };
+    description = "Flux addon settings";
+    type = types.submodule {
+      options = {
+        enable = mkEnableOption "Flux addon" // {
+          default = true;
+        };
+        instance = {
+          extraConfig = mkOption {
+            default = { };
+            description = "Additional Flux instance chart values";
+            type = types.attrsOf types.raw;
+          };
+          version = mkOption {
+            default = "0.46.0";
+            description = "Flux instance chart version";
+            type = types.str;
+          };
+        };
+        operator = {
+          extraConfig = mkOption {
+            default = { };
+            description = "Additional Flux operator chart values";
+            type = types.attrsOf types.raw;
+          };
+          version = mkOption {
+            default = "0.46.0";
+            description = "Flux operator chart version";
+            type = types.str;
+          };
+        };
+        version = mkOption {
+          default = "2.8.8";
+          description = "Flux chart version";
+          type = types.str;
+        };
       };
     };
   };
