@@ -98,6 +98,8 @@ in
         # Preserve room for ephemeral ports, neighbor cache growth, and keep TCP
         # sessions stable across noisy networks.
         "net.ipv4.ip_local_port_range" = "1024 65535";
+        # Keep NodePorts free: an outgoing connection on one fails its health check.
+        "net.ipv4.ip_local_reserved_ports" = "30000-32767";
         "net.ipv4.neigh.default.gc_thresh1" = 1024;
         "net.ipv4.neigh.default.gc_thresh2" = 2048;
         "net.ipv4.neigh.default.gc_thresh3" = 4096;
