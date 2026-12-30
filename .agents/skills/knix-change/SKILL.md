@@ -65,8 +65,12 @@ nix fmt
 nix flake check --accept-flake-config --no-pure-eval
 ```
 
-The check does not evaluate the modules on a host. From a clone of `machines`,
-do it for one server and one agent:
+On x86_64 Linux, the check also runs the virtual machine tests in `tests/`:
+`firewall`, `cluster` and `longhorn`. They need KVM. Without it, let GitHub run
+them. Extend them when you add a port, a kernel setting or a service.
+
+The check does not evaluate the hosts of `machines`. From a clone of it, do it
+for one server and one agent:
 
 ```bash
 nix eval --raw --accept-flake-config --no-pure-eval \
@@ -75,8 +79,8 @@ nix eval --raw --accept-flake-config --no-pure-eval \
 ```
 
 For a refactor, the path must be the same as without the override. For a
-script or a service, also run it in a NixOS test machine
-(`pkgs.testers.runNixOSTest`) when you can. Say when you could not.
+script or a service, also run it in one of the test machines when you can. Say
+when you could not.
 
 ## 5. Say what it affects
 

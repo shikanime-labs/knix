@@ -115,6 +115,7 @@ in
       # bridge netfilter, overlayfs, and BBR being available on the host.
       kernelModules = [
         "br_netfilter"
+        "nf_conntrack"
         "overlay"
         "tcp_bbr"
       ];
