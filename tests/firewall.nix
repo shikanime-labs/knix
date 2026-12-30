@@ -5,9 +5,7 @@
   name = "firewall";
   nodes =
     let
-      common = { pkgs, ... }: {
-        environment.systemPackages = [ pkgs.socat ];
-      };
+      common = { pkgs, ... }: { environment.systemPackages = [ pkgs.socat ]; };
     in
     {
       agent = {
